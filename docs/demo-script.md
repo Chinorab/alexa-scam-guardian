@@ -3,7 +3,7 @@
 Goal: the judge understands the product, sees it work, and trusts its safety in the first
 30 seconds; the rest proves depth. Every Alexa line below is what the product says today in
 the demo household (checked with `pnpm measure` and the Playwright scenarios). Record with the
-hosted URL, Polly voice on: https://qsamsshulgn2ixg665ez3caziu0vvkku.lambda-url.us-east-1.on.aws/echo
+hosted site, Polly voice on (taken down on December 4, 2026; see docs/deploy.md)
 (rehearsed there with `pnpm demo:play` on 2026-10-02: the whole script plays in 2 min 36 s of
 raw footage, before cuts).
 

@@ -179,6 +179,5 @@ amazon-ses, amazon-polly, aws-cdk, typescript, hono, preact, playwright
 
 - Code: https://github.com/Chinorab/alexa-scam-guardian
 - Dataset: https://github.com/Chinorab/us-scam-patterns
-- Live demo (simulated Echo Show, no sign in): https://qsamsshulgn2ixg665ez3caziu0vvkku.lambda-url.us-east-1.on.aws/echo
-- MCP server (Streamable HTTP, household token required): https://r6jd3gasvhmgofaffa3ninxgpy0sewoc.lambda-url.us-east-1.on.aws/mcp
+- Live demo and MCP server: hosted on AWS Lambda during judging, taken down on December 4, 2026
 - Video (2 min 50 s, public on YouTube): https://youtu.be/P9RzZagbMyM
