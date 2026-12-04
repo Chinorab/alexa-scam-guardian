@@ -1,7 +1,7 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import { secureHeaders } from "hono/secure-headers";
 import { createMcpApp, type Deps } from "@asg/mcp-server";
-import type { DeviceSessions } from "./device/sessions";
+import { onClock, type DeviceSessions } from "./device/sessions";
 import { openMcpSession } from "./agent/mcp-client";
 import { apiRoutes, type ApiContext } from "./routes/api";
 import { frameRoutes } from "./routes/frame";
@@ -57,6 +57,7 @@ const csp = secureHeaders({
 
 export function createWebApp(options: WebAppOptions) {
   const app = new Hono();
+  const sessions = onClock(options.sessions, options.deps.clock);
 
   if (options.mountMcp) {
     const mcp = createMcpApp(options.deps, { authorizationServer: options.deps.webUrl });
@@ -66,7 +67,7 @@ export function createWebApp(options: WebAppOptions) {
   // MCP Apps frames carry their own CSP, so they are routed before the site wide one.
   app.route(
     "/",
-    frameRoutes(options.sessions, (device) =>
+    frameRoutes(sessions, (device) =>
       openMcpSession(device, {
         url: options.mcpUrl,
         tokenSecret: options.deps.tokenSecret,
@@ -80,14 +81,14 @@ export function createWebApp(options: WebAppOptions) {
 
   const api: ApiContext = {
     deps: options.deps,
-    sessions: options.sessions,
+    sessions,
     agent: options.agent,
     mcpUrl: options.mcpUrl,
     householdFromRequest: (c) => readSession(c, options.session),
   };
   if (options.mcpFetch) api.mcpFetch = options.mcpFetch;
   app.route("/api", apiRoutes(api));
-  app.route("/api", ttsRoutes(options.sessions, options.speech));
+  app.route("/api", ttsRoutes(sessions, options.speech));
 
   app.route("/", replyRoutes(options.deps));
   app.route(
@@ -95,7 +96,7 @@ export function createWebApp(options: WebAppOptions) {
     familyRoutes({
       deps: options.deps,
       session: options.session,
-      sessions: options.sessions,
+      sessions,
       ...(options.showSignInLink ? { showSignInLink: true } : {}),
       ...(options.emailSignIn === false ? { emailSignIn: false } : {}),
     }),

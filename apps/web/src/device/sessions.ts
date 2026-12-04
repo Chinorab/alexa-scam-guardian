@@ -1,6 +1,6 @@
 import type { Message } from "@aws-sdk/client-bedrock-runtime";
 import type { EngineState } from "@asg/core/dialogue/engine";
-import type { HouseholdKind } from "@asg/core/ports/index";
+import { epochSeconds, type Clock, type HouseholdKind } from "@asg/core/ports/index";
 import type { Table } from "@asg/mcp-server/adapters/table";
 
 /** One simulated Echo in one browser. Holds the conversation, never the raw words. */
@@ -22,14 +22,28 @@ export interface DeviceSessions {
   put(session: DeviceSession): Promise<void>;
 }
 
-/** In memory sessions with a 24 hour lifetime, for local runs and tests. */
+/**
+ * Sessions as the app sees them: a session past its expiresAt counts as missing. Expiry is
+ * read on the app's clock, the clock that set it, so a test on a fixed clock keeps passing
+ * after that day has gone by.
+ */
+export function onClock(sessions: DeviceSessions, clock: Clock): DeviceSessions {
+  return {
+    async get(deviceId) {
+      const session = await sessions.get(deviceId);
+      return session && session.expiresAt >= epochSeconds(clock.now()) ? session : undefined;
+    },
+    put: (session) => sessions.put(session),
+  };
+}
+
+/** In memory sessions for local runs and tests; createWebApp applies the 24 hour lifetime. */
 export class MemoryDeviceSessions implements DeviceSessions {
   private sessions = new Map<string, DeviceSession>();
 
   async get(deviceId: string) {
     const session = this.sessions.get(deviceId);
-    if (!session || session.expiresAt < Date.now() / 1000) return undefined;
-    return structuredClone(session);
+    return session ? structuredClone(session) : undefined;
   }
 
   async put(session: DeviceSession) {
@@ -43,8 +57,7 @@ export class TableDeviceSessions implements DeviceSessions {
 
   async get(deviceId: string) {
     const row = await this.table.get({ PK: `DEV#${deviceId}`, SK: "SESSION" });
-    if (!row || (row.expiresAt ?? 0) < Date.now() / 1000) return undefined;
-    return JSON.parse(row.body) as DeviceSession;
+    return row ? (JSON.parse(row.body) as DeviceSession) : undefined;
   }
 
   async put(session: DeviceSession) {
