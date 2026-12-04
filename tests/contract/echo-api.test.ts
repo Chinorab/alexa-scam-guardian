@@ -11,7 +11,7 @@ import {
 import { makeDeps, SESSION } from "./helpers";
 
 function web(speech?: SpeechSynth) {
-  const { deps } = makeDeps();
+  const { deps, advance } = makeDeps();
   const sessions = new MemoryDeviceSessions();
   const mcpFetch = (async (input: string | URL | Request, init?: RequestInit) =>
     app.request(input instanceof URL ? input.href : String(input), init)) as typeof fetch;
@@ -31,7 +31,7 @@ function web(speech?: SpeechSynth) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-  return { app, post, sessions, deps };
+  return { app, post, sessions, deps, advance };
 }
 
 async function started(w: ReturnType<typeof web>) {
@@ -194,5 +194,18 @@ describe("public demo limits", () => {
     const capped = await post("/api/converse", { deviceId: other, text: "So can I pay him?" });
     expect(await capped.json()).toMatchObject({ mode: "simplified" });
     expect(calls).toEqual([]);
+  });
+});
+
+describe("Echo lifetime", () => {
+  it("keeps an Echo for 24 hours on the app clock, then treats it as unknown", async () => {
+    const w = web();
+    const deviceId = await started(w);
+    w.advance(23 * 60 * 60 * 1000);
+    expect((await w.post("/api/converse", { deviceId, text: "Hello" })).status).toBe(200);
+    w.advance(2 * 60 * 60 * 1000);
+    const late = await w.post("/api/converse", { deviceId, text: "Hello" });
+    expect(late.status).toBe(404);
+    expect(await late.json()).toEqual({ error: "unknown_device" });
   });
 });

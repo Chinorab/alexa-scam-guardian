@@ -47,9 +47,9 @@ page, with the checks just made.
 
 ## Try it
 
-- **Hosted demo**, no sign in, on AWS:
-  [the simulated Echo Show](https://qsamsshulgn2ixg665ez3caziu0vvkku.lambda-url.us-east-1.on.aws/echo).
-  Type or talk as Ruth, and answer as Michael on the demo phone beside it.
+- **Hosted demo**: taken down on December 4, 2026, after judging. The
+  [demo video](https://youtu.be/P9RzZagbMyM) shows it working, and
+  [docs/deploy.md](docs/deploy.md) explains how to deploy your own copy.
 - **Locally** in two minutes, no AWS account needed:
 
 ```bash
